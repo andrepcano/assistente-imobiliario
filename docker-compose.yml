@@ -1,0 +1,36 @@
+# services: declara os serviços que o Compose gerenciará.
+# exemplo: nome do serviço.
+# image: imagem utilizada pelo container.
+# ports: configura o redirecionamento de portas.
+# "8080:80": porta 8080 do computador direcionada à porta 80 do container.
+
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+
+    ports:
+      - "5433:5432"
+
+    environment:
+        POSTGRES_USER: ${POSTGRES_USER}
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        POSTGRES_DB: ${POSTGRES_DB}
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata: 
+    external: true
+    name: pgdata
+
+#docker inspect imobiliario-db --format="{{.HostConfig.RestartPolicy.Name}} # verifica a política de reinicialização do container atual.
+#docker exec imobiliario-db pg_isready -U imobiliario -d imobiliario_db # verifica se está aceitando conexões
+#     COMANDO                          FUNÇÃO
+# docker compose up -d	        | Inicia os serviços
+# docker compose down	        | Para e remove containers e rede do Compose, preservando volumes nomeados por padrão
+# docker compose ps	            | Lista os serviços
+# docker compose logs db	    | Mostra os logs do PostgreSQL
+# docker compose exec db bash	| Abre um terminal no container
