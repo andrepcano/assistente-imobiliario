@@ -74,6 +74,48 @@ def buscar_por_id(property_id: int) -> Property | None:
     )
 
 
-    
+def remover_por_id(property_id: int) -> bool: # retorna BOOL pq se achar retorna TRUE e se n FALSE
+    sql = """
+    DELETE 
+    FROM properties
+    WHERE id = %s
+    """
+
+    with criar_conexao() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, (property_id,))
+            apagados = cur.rowcount # retorna um inteiro das linhas afetadas
+
+    return apagados > 0
+
+
+def atualizar_por_id(property_id: int, prop: Property) -> Property | None:
+    # nao coloca o ID pois nunca se altera sendo chave primaria
+    sql = """
+        UPDATE properties
+        SET title = %s, address = %s, price = %s, bedrooms = %s
+        WHERE id = %s
+        RETURNING id, title, address, price, bedrooms 
+        """
+
+    with criar_conexao() as conn:
+        with conn.cursor() as cur:  
+            cur.execute(sql, (prop.title, prop.address, prop.price, prop.bedrooms, property_id))  
+            linha = cur.fetchone() 
+
+    if linha is None:
+        return None
+
+    property_id, title, address, price, bedrooms = linha
+    return Property(
+        id=property_id,
+        title=title,
+        address=address, 
+        price=float(price), 
+        bedrooms=bedrooms
+        )
+
+
+
 
 
