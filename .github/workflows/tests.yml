@@ -1,0 +1,33 @@
+name: Testes
+
+# Quando o GitHub Actions deve disparar este workflow
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pytest:
+    # Máquina virtual Linux limpa fornecida pelo GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Baixa o código do repositório dentro da máquina virtual
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
+      # 2. Instala o Python 3.14 e ativa cache do pip (baseado no requirements.txt)
+      - name: Configurar Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      # 3. Instala todas as dependências do projeto
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # 4. Executa a suíte completa de testes
+      - name: Rodar testes com pytest
+        run: PYTHONPATH=src pytest -v
