@@ -5,26 +5,47 @@
 # "8080:80": porta 8080 do computador direcionada à porta 80 do container.
 
 
-services:
-  db:
-    image: postgres:16
-    restart: unless-stopped
+services:                                    # Lista todos os containers que o Compose vai gerenciar juntos
+  db:                                        # Nome do serviço do banco (também vira o endereço dele na rede interna)
+    image: postgres:16                       # Usa a imagem oficial pronta do PostgreSQL 16
+    restart: unless-stopped                  # Reinicia sozinho se cair, a menos que você pare manualmente
 
-    ports:
-      - "5433:5432"
+    ports:                                   # Abre ponte entre o seu Windows e o container
+      - "5433:5432"                          # Porta 5433 do Windows -> porta 5432 dentro do container
 
-    environment:
-        POSTGRES_USER: ${POSTGRES_USER}
-        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-        POSTGRES_DB: ${POSTGRES_DB}
+    environment:                             # Variáveis de ambiente passadas para criar o banco
+      POSTGRES_USER: ${POSTGRES_USER}        # Lê o usuário do seu arquivo .env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # Lê a senha do seu arquivo .env
+      POSTGRES_DB: ${POSTGRES_DB}            # Lê o nome do banco do seu arquivo .env
 
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+    volumes:                                 # Salva os dados fora do container para não perder ao desligar
+      - pgdata:/var/lib/postgresql/data      # Conecta o volume pgdata à pasta de dados do Postgres
 
-volumes:
-  pgdata: 
-    external: true
-    name: pgdata
+    healthcheck:                             # Teste automático para saber se o banco já está pronto de verdade
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"] # Pergunta ao Postgres se aceita conexões ($$ lê dentro do container)
+      interval: 5s                           # Repete o teste a cada 5 segundos
+      timeout: 5s                            # Espera no máximo 5 segundos por resposta
+      retries: 5                             # Tenta até 5 vezes antes de marcar como com problema
+
+  api:                                       # Nome do serviço da sua API FastAPI
+    build: .                                 # Constrói a imagem usando o Dockerfile desta pasta (.)
+    restart: unless-stopped                  # Reinicia sozinho se cair, a menos que você pare manualmente
+    ports:                                   # Abre ponte para você acessar a API no navegador
+      - "8000:8000"                          # Porta 8000 do Windows -> porta 8000 dentro do container
+    env_file:                                # Carrega todas as variáveis do arquivo .env para dentro da API
+      - .env                                 # Caminho do arquivo .env na raiz do projeto
+    environment:                             # Sobrescreve só host e porta para a rede INTERNA do Docker
+      POSTGRES_HOST: db                      # Dentro do Docker, o banco atende pelo nome do serviço (db), não localhost
+      POSTGRES_PORT: 5432                    # Dentro do Docker, o Postgres usa a porta interna 5432 (não 5433)
+    depends_on:                              # Define a ordem de subida entre serviços
+      db:                                    # A API depende do serviço db
+        condition: service_healthy           # Só liga a API depois que o healthcheck do db der sinal verde
+
+volumes:                                     # Declara os volumes de armazenamento usados acima
+  pgdata:                                    # Nome lógico do volume dentro deste arquivo
+    external: true                           # Usa um volume que já foi criado antes no Docker (não cria um novo)
+    name: pgdata                             # Nome real do volume existente no Docker
+
 
 #docker inspect imobiliario-db --format="{{.HostConfig.RestartPolicy.Name}} # verifica a política de reinicialização do container atual.
 #docker exec imobiliario-db pg_isready -U imobiliario -d imobiliario_db # verifica se está aceitando conexões
