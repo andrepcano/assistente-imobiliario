@@ -11,6 +11,10 @@ class Settings:
     user=os.getenv("POSTGRES_USER")         # usuario do banco
     password=os.getenv("POSTGRES_PASSWORD") # senha do banco
 
+    # Configurações de IA (Groq)
+    ai_api_key = os.getenv("GROQ_API_KEY")
+    ai_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+
 settings = Settings()
 
 
