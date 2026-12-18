@@ -10,10 +10,26 @@ router = APIRouter(prefix="/properties", tags=["Properties"])
 
 
 # Registra a rota GET /properties/listar.
+# Aceita filtros opcionais via query params (ex.: /properties/listar?bedrooms=2&max_price=500000&address=Moema).
 # response_model=list[PropertyResponse] converte a lista de Property para JSON no formato do schema.
 @router.get("/listar", response_model=list[PropertyResponse])
-def listar():
-    return property_service.listar_imoveis()
+def listar(
+    bedrooms: int | None = None,
+    max_price: float | None = None,
+    address: str | None = None,
+):
+    if bedrooms is None and max_price is None and address is None:
+        return property_service.listar_imoveis()
+
+    try:
+        return property_service.buscar_imoveis(
+            bedrooms=bedrooms,
+            max_price=max_price,
+            address=address,
+        )
+    except ValueError as erro:
+        # Traduz erro de validação do serviço (ex.: quartos < 0 ou preço <= 0) para HTTP 400 (Bad Request)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(erro))
 
 
 # Registra a rota POST /properties/adiciona_prop.

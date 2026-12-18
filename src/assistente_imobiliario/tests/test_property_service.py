@@ -4,6 +4,7 @@ from assistente_imobiliario.models.property import Property
 from assistente_imobiliario.services.property_service import (
     _validacao_imovel,
     atualizar_imovel,
+    buscar_imoveis,
     buscar_imovel_por_id,
     cadastrar_imovel,
     listar_imoveis,
@@ -256,3 +257,53 @@ def test_remover_imovel_retorna_false_quando_nao_encontra(monkeypatch):
     resultado = remover_imovel(999)
 
     assert resultado is False
+
+
+def test_buscar_imoveis_rejeita_quartos_negativos():
+    with pytest.raises(ValueError):
+        buscar_imoveis(bedrooms=-1)
+
+
+def test_buscar_imoveis_rejeita_preco_maximo_invalido():
+    with pytest.raises(ValueError):
+        buscar_imoveis(max_price=0)
+    with pytest.raises(ValueError):
+        buscar_imoveis(max_price=-500)
+
+
+def test_buscar_imoveis_limpa_filtros_e_chama_repository(monkeypatch):
+    prop_falso = Property(
+        id=1,
+        title="Studio Moema",
+        address="Moema",
+        price=450000.0,
+        bedrooms=0,
+    )
+
+    def fake_buscar_imoveis(bedrooms=None, max_price=None, address=None):
+        assert bedrooms == 0
+        assert max_price == 500000.0
+        assert isinstance(max_price, float)
+        assert address == "Moema"
+        return [prop_falso]
+
+    monkeypatch.setattr(property_repository, "buscar_imoveis", fake_buscar_imoveis)
+
+    resultado = buscar_imoveis(bedrooms=0, max_price=500000, address="  Moema  ")
+
+    assert len(resultado) == 1
+    assert resultado[0].title == "Studio Moema"
+
+
+def test_buscar_imoveis_converte_address_em_branco_para_none(monkeypatch):
+    def fake_buscar_imoveis(bedrooms=None, max_price=None, address=None):
+        assert bedrooms is None
+        assert max_price is None
+        assert address is None
+        return []
+
+    monkeypatch.setattr(property_repository, "buscar_imoveis", fake_buscar_imoveis)
+
+    resultado = buscar_imoveis(address="   ")
+
+    assert resultado == []
