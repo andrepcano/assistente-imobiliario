@@ -116,6 +116,60 @@ def atualizar_por_id(property_id: int, prop: Property) -> Property | None:
         )
 
 
+def buscar_imoveis(
+    bedrooms: int | None = None,
+    max_price: float | None = None,
+    address: str | None = None,
+) -> list[Property]:
+    # Duas listas paralelas para montar o WHERE dinamicamente sem risco de SQL Injection:
+    # - `condicoes`: guarda apenas os pedaços fixos do SQL com marcador `%s`
+    # - `valores`: guarda os valores reais na mesma ordem dos `%s`
+    condicoes: list[str] = []
+    valores: list[object] = []
 
+    # Usamos `is not None` (e não `if bedrooms:`) porque 0 quartos é um filtro válido (ex.: studio)
+    if bedrooms is not None:
+        condicoes.append("bedrooms >= %s")  # filtra imóveis com pelo menos essa quantidade de quartos
+        valores.append(bedrooms)
 
+    if max_price is not None:
+        condicoes.append("price <= %s")  # filtra imóveis com preço até o valor máximo informado        
+        valores.append(max_price)
+
+    if address is not None:
+        condicoes.append("address ILIKE %s")  # ILIKE no PostgreSQL ignora maiúsculas/minúsculas
+        valores.append(f"%{address}%")  # os `%` permitem busca parcial (qualquer trecho do endereço)
+
+    # Começa com a consulta base que seleciona as colunas da entidade Property
+    sql = """
+    SELECT id, title, address, price, bedrooms
+    FROM properties
+    """
+
+    # Só adiciona a cláusula WHERE se pelo menos um filtro foi enviado
+    if condicoes:
+        sql += " WHERE " + " AND ".join(condicoes)  # une os filtros com AND (ex.: bedrooms >= %s AND price <= %s)
+
+    # Mantém a ordenação previsível pelo ID
+    sql += " ORDER BY id;"
+
+    with criar_conexao() as conn:  # abre conexão e garante fechamento automático ao sair do bloco
+        with conn.cursor() as cur:  # cria o cursor para enviar o comando SQL ao PostgreSQL
+            cur.execute(sql, tuple(valores))  # envia o SQL e os valores separados (proteção contra SQL Injection)
+            linhas = cur.fetchall()  # busca todas as linhas encontradas como lista de tuplas
+
+    # Converte cada tupla vinda do banco em um objeto Property (fora do `with` para liberar a conexão rápido)
+    imoveis: list[Property] = []
+    for linha in linhas:
+        property_id, title, addr, price, prop_bedrooms = linha
+        imoveis.append(
+            Property(
+                id=property_id,
+                title=title,
+                address=addr,
+                price=float(price),  # NUMERIC do PostgreSQL vem como Decimal; convertemos para float
+                bedrooms=prop_bedrooms,
+            )
+        )
+    return imoveis
 

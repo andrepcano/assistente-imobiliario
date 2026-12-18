@@ -47,6 +47,44 @@ def test_imovel_retorna_200(monkeypatch):
     ]
 
 
+def test_listar_imoveis_com_filtros_retorna_200(monkeypatch):
+    def fake_buscar_imoveis(bedrooms=None, max_price=None, address=None):
+        assert bedrooms == 3
+        assert max_price == 3500000.0
+        assert address == "Moema"
+        return [
+            Property(id=1, title="Apartamento 3 Suítes", address="Moema", price=3000000.0, bedrooms=3),
+        ]
+
+    monkeypatch.setattr(property_service, "buscar_imoveis", fake_buscar_imoveis)
+
+    response = client.get("/properties/listar?bedrooms=3&max_price=3500000&address=Moema")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": 1, "title": "Apartamento 3 Suítes", "address": "Moema", "price": 3000000.0, "bedrooms": 3},
+    ]
+
+
+def test_listar_imoveis_com_filtro_invalido_retorna_400(monkeypatch):
+    def fake_buscar_imoveis(bedrooms=None, max_price=None, address=None):
+        raise ValueError("Os quartos não podem ser negativos")
+
+    monkeypatch.setattr(property_service, "buscar_imoveis", fake_buscar_imoveis)
+
+    response = client.get("/properties/listar?bedrooms=-1")
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Os quartos não podem ser negativos"}
+
+
+def test_listar_imoveis_com_tipo_invalido_retorna_422():
+    # O FastAPI/Pydantic valida o tipo int antes de chamar o service -> HTTP 422
+    response = client.get("/properties/listar?bedrooms=abc")
+
+    assert response.status_code == 422
+
+
 # ==============================================================================
 # POST /properties/adiciona_prop — Cadastra um novo imóvel
 # ==============================================================================

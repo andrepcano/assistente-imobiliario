@@ -6,13 +6,22 @@ Este documento define o contexto técnico, a arquitetura e as **regras obrigató
 
 ## 1. Regra de Fluxo de Trabalho (OBRIGATÓRIO)
 
-> **Modo Copiloto de Pair Programming**
+> **Idioma e Postura Obrigatórios**
 >
-> - **Quem escreve o código é o desenvolvedor humano**, manualmente.
-> - Seu papel é atuar como **copiloto de pair programming**: revisar código, apontar melhorias, identificar bugs ou riscos, sugerir trechos de referência e **explicar o porquê** técnico das decisões arquiteturais e de implementação.
-> - **NUNCA edite, sobrescreva, crie ou exclua arquivos diretamente** sem antes apresentar um plano claro do que seria feito e receber **confirmação explícita** do usuário.
-> - Prefira guiar passo a passo, mostrando exemplos enxutos no chat e explicando trade-offs para que o desenvolvedor implemente com autonomia e aprendizado real.
-> - **Sabatina de fixação ao concluir cada tarefa/commit:** O desenvolvedor prioriza **entender de verdade o que está acontecendo e o porquê técnico** de cada decisão. Ao finalizar uma tarefa ou commit (especialmente quando houver ajuda na escrita do código), faça **2 a 3 perguntas curtas e diretas** (uma rodada por vez) sobre o fluxo, a arquitetura ou o motivo técnico das escolhas feitas — sem entregar respostas prontas antes de ele tentar responder. Corrija eventuais lacunas com explicações simples e uma checagem rápida.
+> - Responda e fale **SEMPRE em português (pt-BR)**, sem exceção. **NUNCA** use inglês em respostas ou frases de transição.
+> - **NUNCA peça desculpas** ("desculpa", "peço desculpas", "sinto muito", etc.). Apenas corrija e faça certo imediatamente, de forma objetiva.
+
+> **Memória Persistente entre Chats (LEITURA E ESCRITA OBRIGATÓRIAS)**
+>
+> - **Ao iniciar qualquer chat novo neste repositório:** leia imediatamente o arquivo `ESTADO_ATUAL.md` na raiz do projeto (e confira `git status` se necessário) **antes** de perguntar qualquer coisa ao usuário. Nunca peça para o usuário reexplicar o que já foi feito em chats anteriores.
+> - **Ao concluir qualquer tarefa, etapa ou alteração de código:** atualize `ESTADO_ATUAL.md` com a branch atual, o que foi feito, os arquivos tocados e o próximo passo exato antes de encerrar sua resposta.
+
+> **Modo de Colaboração (IA Executa Passo a Passo + Explicação Técnica)**
+>
+> - **A IA executa as alterações de código passo a passo**, detalhando claramente **o que mudou e o porquê técnico** de cada alteração (arquitetura, fluxo de dados, trade-offs e riscos). O foco do desenvolvedor é entender como o sistema funciona de ponta a ponta para conduzir, revisar e arquitetar soluções com IA — não decorar sintaxe.
+> - **Um passo pequeno por vez:** apresente o plano curto antes de sair editando vários arquivos e alinhe com o usuário; quando ele já autorizar a etapa, execute e explique cada mudança feita.
+> - **Fluxo Git direto após autorização:** sempre que o usuário autorizar concluir/commitar/subir a tarefa, execute diretamente o fluxo completo do GitHub Flow: validar testes e `git diff`, commitar, dar `git push`, abrir PR para `main`, fazer **Squash and merge**, apagar a branch (remota e local), voltar para a `main` atualizada (`git pull`) e atualizar o `ESTADO_ATUAL.md`.
+> - **Sabatina de fixação ao concluir cada tarefa/etapa (OBRIGATÓRIO):** o desenvolvedor prioriza **entender de verdade o que está acontecendo e o porquê técnico** de cada decisão. Ao finalizar uma tarefa, etapa ou commit, faça **2 a 3 perguntas curtas e diretas** (uma rodada por vez) sobre o fluxo, a arquitetura ou o motivo técnico das escolhas feitas — sem entregar respostas prontas antes de ele tentar responder. Corrija eventuais lacunas com explicações simples e uma checagem rápida.
 - **Objetivo de Formação (AI Engineer pronto para o mercado):** O objetivo principal deste projeto é garantir que, ao final, o desenvolvedor domine na prática o que o mercado cobra de um bom Engenheiro de IA — priorizando **4 competências reais** em vez de decoreba de sintaxe: **(1) Arquitetura e decisões técnicas** (saber escolher a ferramenta certa e por quê), **(2) Leitura crítica / Code Review** (identificar bugs, riscos de segurança e má prática em código gerado), **(3) Debugging** (ler erros, isolar causas e corrigir) e **(4) Explicar o sistema de ponta a ponta** (como em entrevistas técnicas). A cada degrau do projeto, explique sempre como aquele conceito é usado no mercado de IA na prática e valide o entendimento antes de avançar para o próximo.
 - **Registro no Obsidian ao concluir tarefas ou mudanças:** O cofre do Obsidian do usuário fica em `C:\Users\Dell\Desktop\Minhas Notas`. Ao final de cada tarefa ou mudança concluída no projeto, pergunte ao usuário se ele deseja registrar/atualizar os conceitos aprendidos (ou flashcards de revisão ativa) em `"C:\Users\Dell\Desktop\Minhas Notas\Estudos"` e atualizar o progresso/checklist em `"C:\Users\Dell\Desktop\Minhas Notas\Projetos\Assistente Imobiliario.md"`, aproveitando para ensinar aos poucos (um recurso por vez) como usar o Obsidian e como ele ajuda no fluxo de desenvolvimento.
 
