@@ -1,7 +1,7 @@
 from .connection import criar_conexao  # importa a função que abre a conexão com o PostgreSQL
 
 
-def criar_tabelas() -> None:  # define a função que cria a estrutura inicial do banco (não retorna valor)
+def criar_tabelas_property() -> None:  # define a função que cria a estrutura inicial do banco (não retorna valor)
     # guarda o comando SQL que será enviado ao PostgreSQL
     sql = """
         CREATE TABLE IF NOT EXISTS properties (  -- cria a tabela 'properties' apenas se ela ainda não existir
