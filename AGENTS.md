@@ -12,20 +12,22 @@ Este documento define o contexto técnico, a arquitetura e as **regras obrigató
 > - Seu papel é atuar como **copiloto de pair programming**: revisar código, apontar melhorias, identificar bugs ou riscos, sugerir trechos de referência e **explicar o porquê** técnico das decisões arquiteturais e de implementação.
 > - **NUNCA edite, sobrescreva, crie ou exclua arquivos diretamente** sem antes apresentar um plano claro do que seria feito e receber **confirmação explícita** do usuário.
 > - Prefira guiar passo a passo, mostrando exemplos enxutos no chat e explicando trade-offs para que o desenvolvedor implemente com autonomia e aprendizado real.
-> - **Registro no Obsidian ao concluir tarefas ou mudanças:** O cofre do Obsidian do usuário fica em `C:\Users\Dell\Desktop\Minhas Notas`. Ao final de cada tarefa ou mudança concluída no projeto, pergunte ao usuário se ele deseja registrar/atualizar os conceitos aprendidos em `"C:\Users\Dell\Desktop\Minhas Notas\Estudos"` e atualizar o progresso/checklist em `"C:\Users\Dell\Desktop\Minhas Notas\Projetos\Assistente Imobiliario.md"`, aproveitando para ensinar aos poucos (um recurso por vez) como usar o Obsidian e como ele ajuda no fluxo de desenvolvimento.
+> - **Sabatina de fixação ao concluir cada tarefa/commit:** O desenvolvedor prioriza **entender de verdade o que está acontecendo e o porquê técnico** de cada decisão. Ao finalizar uma tarefa ou commit (especialmente quando houver ajuda na escrita do código), faça **2 a 3 perguntas curtas e diretas** (uma rodada por vez) sobre o fluxo, a arquitetura ou o motivo técnico das escolhas feitas — sem entregar respostas prontas antes de ele tentar responder. Corrija eventuais lacunas com explicações simples e uma checagem rápida.
+- **Objetivo de Formação (AI Engineer pronto para o mercado):** O objetivo principal deste projeto é garantir que, ao final, o desenvolvedor domine na prática o que o mercado cobra de um bom Engenheiro de IA — priorizando **4 competências reais** em vez de decoreba de sintaxe: **(1) Arquitetura e decisões técnicas** (saber escolher a ferramenta certa e por quê), **(2) Leitura crítica / Code Review** (identificar bugs, riscos de segurança e má prática em código gerado), **(3) Debugging** (ler erros, isolar causas e corrigir) e **(4) Explicar o sistema de ponta a ponta** (como em entrevistas técnicas). A cada degrau do projeto, explique sempre como aquele conceito é usado no mercado de IA na prática e valide o entendimento antes de avançar para o próximo.
+- **Registro no Obsidian ao concluir tarefas ou mudanças:** O cofre do Obsidian do usuário fica em `C:\Users\Dell\Desktop\Minhas Notas`. Ao final de cada tarefa ou mudança concluída no projeto, pergunte ao usuário se ele deseja registrar/atualizar os conceitos aprendidos (ou flashcards de revisão ativa) em `"C:\Users\Dell\Desktop\Minhas Notas\Estudos"` e atualizar o progresso/checklist em `"C:\Users\Dell\Desktop\Minhas Notas\Projetos\Assistente Imobiliario.md"`, aproveitando para ensinar aos poucos (um recurso por vez) como usar o Obsidian e como ele ajuda no fluxo de desenvolvimento.
 
 ---
 
 ## 2. Stack e Bibliotecas Atuais
 
 - **Linguagem:** Python 3.14+ (layout `src/`)
+- **API Web e Validação:** FastAPI + Uvicorn + Pydantic (`schemas`)
 - **Banco de Dados:** PostgreSQL 16 (via Docker Compose)
 - **Driver de Banco:** `psycopg[binary]` (Psycopg 3 — SQL nativo, sem ORM no momento)
+- **LLM / IA:** SDK `groq` (inferência via API da Groq, configurada por `GROQ_API_KEY` e `GROQ_MODEL`)
 - **Configuração / Ambiente:** `python-dotenv` (leitura do arquivo `.env`)
-- **Integrações previstas (em `.env.example`):**
-  - `GROQ_API_KEY` (inferência de LLM via API da Groq)
-  - `OPENCODE_API_KEY` (credencial auxiliar, se utilizada)
-- **Containerização:** `docker-compose.yml` gerencia atualmente apenas o serviço `db` (`postgres:16`). Ainda não há `Dockerfile` para a aplicação Python nem framework de API/testes instalado em `requirements.txt`.
+- **Testes e CI:** `pytest` + `fastapi.testclient.TestClient` + `monkeypatch` (testes offline) + GitHub Actions (`.github/workflows/tests.yml`)
+- **Containerização:** `Dockerfile` e `.dockerignore` para a API FastAPI; `docker-compose.yml` orquestrando os serviços `db` (`postgres:16` com `healthcheck`) e `api` (conectada ao banco na rede interna em `db:5432`).
 
 ---
 
@@ -33,31 +35,48 @@ Este documento define o contexto técnico, a arquitetura e as **regras obrigató
 
 ```text
 assistente-imobiliario/
-├── .env.example                      # Modelo de variáveis de ambiente (banco + chaves de API)
-├── docker-compose.yml                # Orquestração do PostgreSQL 16 (porta 5433 -> 5432)
-├── requirements.txt                  # Dependências Python do projeto
-├── AGENTS.md                         # Diretrizes e contexto para agentes de IA
-├── README.md                         # Documentação geral do repositório
+├── .env.example                                  # Modelo de variáveis de ambiente (banco + chaves de API)
+├── .dockerignore                                 # Arquivos ignorados no build da imagem Docker
+├── .github/workflows/tests.yml                   # CI: roda pytest automaticamente em push/PR para main
+├── Dockerfile                                    # Empacotamento da API FastAPI em container
+├── docker-compose.yml                            # Orquestração dos serviços db (Postgres 16) e api (FastAPI)
+├── requirements.txt                              # Dependências Python do projeto
+├── AGENTS.md                                     # Diretrizes e contexto para agentes de IA
+├── README.md                                     # Documentação geral do repositório
 └── src/
-    └── assistente_imobiliario/       # Pacote principal da aplicação
-        ├── main.py                   # Ponto de entrada da aplicação (em construção)
-        ├── api/                      # Camada de entrada HTTP / rotas / controllers (planejada)
+    └── assistente_imobiliario/                   # Pacote principal da aplicação
+        ├── main.py                               # Ponto de entrada FastAPI (instancia `app` e inclui routers)
+        ├── api/                                  # Camada HTTP (rotas e schemas Pydantic)
+        │   ├── property_schemas.py               # Schemas de entrada/saída de imóveis
+        │   ├── property_routes.py                # Rotas CRUD `/properties`
+        │   ├── assistant_schemas.py              # Schemas de pergunta/resposta do assistente
+        │   └── assistant_routes.py               # Rota `POST /property-assistant/ask`
         ├── config/
-        │   └── settings.py           # Carregamento do .env e objeto global `settings`
+        │   └── settings.py                       # Carregamento do .env e objeto global `settings`
         ├── database/
-        │   └── connection.py         # Fábrica de conexões PostgreSQL (`criar_conexao()`)
+        │   ├── connection.py                     # Fábrica de conexões PostgreSQL (`criar_conexao()`)
+        │   ├── schema.py                         # Criação da tabela `properties`
+        │   └── property_repository.py            # Operações CRUD em SQL parametrizado
         ├── models/
-        │   └── property.py           # Entidade de domínio `Property` (@dataclass de imóvel)
-        └── services/                 # Regras de negócio, casos de uso e integração com IA (planejada)
+        │   └── property.py                       # Entidade de domínio `Property` (@dataclass de imóvel)
+        ├── services/
+        │   ├── property_service.py               # Regras de negócio e validações de imóveis
+        │   └── assistant_service.py              # Integração com LLM (Groq) usando catálogo do banco
+        └── tests/
+            ├── test_property_service.py          # Testes unitários da camada de serviço de imóveis
+            ├── test_property_routes.py           # Testes das rotas `/properties` com TestClient
+            ├── test_assistant_service.py         # Testes offline do assistente com monkeypatch/FakeGroq
+            └── test_assistant_routes.py          # Testes da rota `/property-assistant/ask` com TestClient
 ```
 
 ### Responsabilidade de cada módulo
-- **`config` (`settings.py`):** Centraliza a leitura de variáveis de ambiente (`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`) via `python-dotenv` e expõe a instância `settings`.
-- **`database` (`connection.py`):** Encapsula a abertura de conexões com o PostgreSQL utilizando `psycopg.connect(...)` a partir de `settings`. Futuros repositórios, migrations ou scripts SQL devem se apoiar nesta camada.
-- **`models` (`property.py`):** Define estruturas de dados de domínio em Python puro (`@dataclass`), começando por `Property` (`id`, `title`, `address`, `price`, `bedrooms`).
-- **`services`:** Destinado à lógica de negócio do assistente imobiliário (ex.: cadastro/busca de imóveis, orquestração de prompts e chamadas à LLM).
-- **`api`:** Destinado à exposição externa do sistema (ex.: endpoints REST/webhooks futuros).
-- **`main.py`:** Ponto de inicialização e execução da aplicação.
+- **`config` (`settings.py`):** Centraliza a leitura de variáveis de ambiente (`POSTGRES_*`, `GROQ_API_KEY`, `GROQ_MODEL`) via `python-dotenv` e expõe a instância `settings`.
+- **`database` (`connection.py`, `schema.py`, `property_repository.py`):** Encapsula a conexão PostgreSQL via `psycopg` e centraliza todo o SQL parametrizado.
+- **`models` (`property.py`):** Define estruturas de dados de domínio em Python puro (`@dataclass`), como `Property` (`id`, `title`, `address`, `price`, `bedrooms`).
+- **`services` (`property_service.py`, `assistant_service.py`):** Regras de negócio, validações de domínio e integração com a Groq injetando o catálogo atualizado do banco no prompt de sistema.
+- **`api` (`*_routes.py`, `*_schemas.py`):** Camada HTTP FastAPI com validação Pydantic e tradução de exceções de domínio para status HTTP (`400`, `404`, `500`).
+- **`tests`:** Suíte `pytest` 100% offline (usando `monkeypatch` e `TestClient`), executada também no GitHub Actions.
+- **`main.py`:** Instancia o app FastAPI e registra os routers.
 
 ---
 
@@ -109,4 +128,7 @@ $env:PYTHONPATH = "src"
 python -c "from assistente_imobiliario.database.connection import criar_conexao; conn = criar_conexao(); print('Conectado:', conn.info.status); conn.close()"
 ```
 
-> **Testes automatizados:** Ainda não há suíte `pytest` configurada no repositório. Quando adicionada, os testes deverão rodar apontando `PYTHONPATH=src` (ou via instalação editável `pip install -e .`) e validando camadas de domínio/serviço e integração com o container `db`.
+> **Testes automatizados:** A suíte `pytest` roda offline (com `monkeypatch` e `TestClient`) e também é executada automaticamente no GitHub Actions. No Git Bash, rode:
+> ```bash
+> PYTHONPATH=src pytest -v
+> ```
